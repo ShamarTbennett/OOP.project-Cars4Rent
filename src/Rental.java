@@ -2,14 +2,16 @@ import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.FileWriter;
 import java.io.IOException;
-import java.io.PrintStream;
 import java.io.PrintWriter;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
+import java.util.Locale;
+import java.util.NoSuchElementException;
 import java.util.Scanner;
+
 public class Rental extends Vehicle {
     private String  interiortype;
     private int numberOfHelmets;
@@ -47,53 +49,79 @@ public class Rental extends Vehicle {
 
                 if (line.isEmpty()) continue;
 
-                String[] p = line.split("\\s+");
-                int i = 0;
-
-                this.licenseNum = p[i++];
-                this.type = p[i++];
-                this.brand = p[i++];
-                this.model = p[i++];
-
-                this.year = Integer.parseInt(p[i++]);
-                this.color = p[i++];
-                this.engineSize = Double.parseDouble(p[i++]);
-
-                this.fueltype = p[i++];
-                this.transmissiontype = p[i++];
-
-                this.mileage = Integer.parseInt(p[i++]);
-                this.seatCapacity = Integer.parseInt(p[i++]);
-                this.ratesPerday = Integer.parseInt(p[i++]);
-
-                
-                this.towingCapacity = 0;
-                this.numberOfHelmets = 0;
-                this.interiortype = "None";
-
-                // VEHICLE-SPECIFIC FIELDS
-                if (type.equalsIgnoreCase("Car")) {
-                    this.interiortype = p[i++];
+                Rental vehicle = parseVehicleLine(line);
+                if (vehicle != null && vehicle.rentalStatus.equalsIgnoreCase("Available")) {
+                    vehicle.Display();
                 }
-                else if (type.equalsIgnoreCase("Truck")) {
-                    this.towingCapacity = (int) Double.parseDouble(p[i++]);
-                    this.interiortype = p[i++];
-                }
-                else if (type.equalsIgnoreCase("Bike")) {
-                    this.numberOfHelmets = Integer.parseInt(p[i++]);
-                }
-
-                this.rentalStatus = p[i];
-                if (!rentalStatus.equalsIgnoreCase("Available")) continue;  
-
-                Display();
             }
 
         } catch (FileNotFoundException e) {
             System.out.println("Vehicle.txt not found.");
-        }catch (NumberFormatException e) {
-            System.out.println("Invalid number format in Vehicle.txt.");
-            e.printStackTrace();
+        }
+    }
+
+    private Rental parseVehicleLine(String line) {
+        String[] fields = line.trim().split("\\s+");
+        try {
+            if (fields.length < 14) {
+                System.out.println("Skipping incomplete vehicle record: " + line);
+                return null;
+            }
+
+            Rental vehicle = new Rental();
+            vehicle.licenseNum = fields[0];
+            vehicle.type = fields[1];
+            vehicle.brand = fields[2];
+            vehicle.model = fields[3];
+            vehicle.year = Integer.parseInt(fields[4]);
+            vehicle.color = fields[5];
+            vehicle.engineSize = Double.parseDouble(fields[6]);
+            vehicle.fueltype = fields[7];
+            vehicle.transmissiontype = fields[8];
+            vehicle.mileage = Integer.parseInt(fields[9]);
+            vehicle.seatCapacity = Integer.parseInt(fields[10]);
+            vehicle.ratesPerday = Integer.parseInt(fields[11]);
+            if (!Double.isFinite(vehicle.engineSize) || vehicle.engineSize <= 0
+                  || vehicle.year <= 0 || vehicle.mileage < 0
+                  || vehicle.seatCapacity <= 0 || vehicle.ratesPerday <= 0) {
+                System.out.println("Skipping vehicle record with invalid values: " + line);
+                return null;
+            }
+            vehicle.numberOfHelmets = 0;
+            vehicle.towingCapacity = 0;
+            vehicle.interiortype = "None";
+
+            if (vehicle.type.equalsIgnoreCase("Car")) {
+                vehicle.interiortype = fields[12];
+            } else if (vehicle.type.equalsIgnoreCase("Truck")) {
+                if (fields.length < 15) {
+                    System.out.println("Skipping incomplete truck record: " + line);
+                    return null;
+                }
+                double towingCapacity = Double.parseDouble(fields[12]);
+                if (!Double.isFinite(towingCapacity) || towingCapacity < 0
+                      || towingCapacity > Integer.MAX_VALUE) {
+                    System.out.println("Skipping truck record with invalid towing capacity: " + line);
+                    return null;
+                }
+                vehicle.towingCapacity = (int) towingCapacity;
+                vehicle.interiortype = fields[13];
+            } else if (vehicle.type.equalsIgnoreCase("Bike")) {
+                vehicle.numberOfHelmets = Integer.parseInt(fields[12]);
+                if (vehicle.numberOfHelmets < 0) {
+                    System.out.println("Skipping bike record with invalid helmet count: " + line);
+                    return null;
+                }
+            } else {
+                System.out.println("Skipping unknown vehicle type: " + line);
+                return null;
+            }
+
+            vehicle.rentalStatus = fields[fields.length - 1];
+            return vehicle;
+        } catch (NumberFormatException e) {
+            System.out.println("Skipping vehicle record with invalid number: " + line);
+            return null;
         }
     }
 
@@ -110,7 +138,15 @@ public class Rental extends Vehicle {
 
     public void searchAvailableVehicles(String userInput, Scanner scan) {
 
-        String search = userInput.trim().toLowerCase();
+        if (userInput == null) {
+            System.out.println("Enter a search term.");
+            return;
+        }
+        String search = userInput.trim().toLowerCase(Locale.ROOT);
+        if (search.isEmpty()) {
+            System.out.println("Enter a search term.");
+            return;
+        }
         boolean found = false;
 
         try (Scanner infileStream = new Scanner(new File("Vehicle.txt"))) {
@@ -119,55 +155,16 @@ public class Rental extends Vehicle {
                 String line = infileStream.nextLine().trim();
                 if (line.isEmpty()) continue;
 
-                String[] p = line.split("\\s+");
-                int i = 0;
-
-                //  Skip broken lines
-                if (p.length < 13) continue;
-
-                Rental v = new Rental();
-
-                v.licenseNum = p[i++];
-                v.type = p[i++];
-                v.brand = p[i++];
-                v.model = p[i++];
-                v.year = Integer.parseInt(p[i++]);
-                v.color = p[i++];
-                v.engineSize = Double.parseDouble(p[i++]);
-                v.fueltype = p[i++];
-                v.transmissiontype = p[i++];
-                v.mileage = Integer.parseInt(p[i++]);
-                v.seatCapacity = Integer.parseInt(p[i++]);
-                v.ratesPerday = Integer.parseInt(p[i++]);
-
-                // reset optional fields
-                v.towingCapacity = 0;
-                v.numberOfHelmets = 0;
-                v.interiortype = "None";
-
-                // SAFE type-specific parsing
-                if (v.type.equalsIgnoreCase("Car") && i < p.length) {
-                    v.interiortype = p[i++];
-                }
-                else if (v.type.equalsIgnoreCase("Truck") && i + 1 < p.length) {
-                    v.towingCapacity = Integer.parseInt(p[i++]);
-                    v.interiortype = p[i++];
-                }
-                else if (v.type.equalsIgnoreCase("Bike") && i < p.length) {
-                    v.numberOfHelmets = Integer.parseInt(p[i++]);
-                }
-
-                
-                if (i >= p.length) continue;
-                v.rentalStatus = p[i];
+                Rental v = parseVehicleLine(line);
+                if (v == null) continue;
 
                 if (!v.rentalStatus.equalsIgnoreCase("Available")) continue;
 
                 boolean match =
-                        v.licenseNum.toLowerCase().contains(search) ||
-                        v.brand.toLowerCase().contains(search) ||
-                        v.model.toLowerCase().contains(search) ||
-                        v.interiortype.toLowerCase().contains(search) ||
+                        v.licenseNum.toLowerCase(Locale.ROOT).contains(search) ||
+                        v.brand.toLowerCase(Locale.ROOT).contains(search) ||
+                        v.model.toLowerCase(Locale.ROOT).contains(search) ||
+                        v.interiortype.toLowerCase(Locale.ROOT).contains(search) ||
                         String.valueOf(v.year).equals(search);
 
                 if (match) {
@@ -185,8 +182,10 @@ public class Rental extends Vehicle {
                 System.out.println("2. Return to Main Menu");
                 System.out.print("Choose an option: ");
 
+                String choiceInput = promptLine(scan, "");
+                if (choiceInput == null) return;
                 try {
-                    int choice = Integer.parseInt(scan.nextLine().trim());
+                    int choice = Integer.parseInt(choiceInput);
                     switch (choice) {
                         case 1:
                             getRentalInformation(scan);
@@ -236,7 +235,7 @@ public class Rental extends Vehicle {
 
     // This method can be implemented to update the rental status of a vehicle
     // and update the rentalStatus field to "Rented" or "Available" as needed.
-    public void updateVehicleStatus(String licenseNumber, String newStatus) {
+    public boolean updateVehicleStatus(String licenseNumber, String newStatus) {
         File inputFile = new File("Vehicle.txt");
         File tempFile = new File("TempVehicle.txt");
         boolean updated = false;
@@ -248,8 +247,8 @@ public class Rental extends Vehicle {
 
             while (reader.hasNextLine()) {
 
-                String line = reader.nextLine();
-                if (line.trim().isEmpty()) continue;
+                String line = reader.nextLine().trim();
+                if (line.isEmpty()) continue;
 
                 String[] p = line.split("\\s+");
 
@@ -266,152 +265,159 @@ public class Rental extends Vehicle {
                 String updatedLine = String.join(" ", p);
                 writer.println(updatedLine);
             }
+            writer.flush();
+            if (writer.checkError()) {
+                throw new IOException("Could not write vehicle status changes.");
+            }
 
-        } catch (FileNotFoundException e) {
+        } catch (IOException e) {
             System.out.println("Error updating vehicle status.");
             e.printStackTrace();
-            return;
+            tempFile.delete();
+            return false;
         }
 
         if (updated) {
             try {
                 Files.move(tempFile.toPath(), inputFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                return true;
             } catch (IOException e) {
                 System.out.println("Could not replace vehicle file.");
                 e.printStackTrace();
+                tempFile.delete();
+                return false;
             }
-        } else {
-            tempFile.delete();
-            System.out.println("Vehicle not found.");
         }
+        tempFile.delete();
+        System.out.println("Vehicle not found.");
+        return false;
     } 
  
         
-    @SuppressWarnings("ConvertToTryWithResources")
-    public void saveRentalRecord(String licensePlate, String customerName,
+    public boolean saveRentalRecord(String licensePlate, String customerName,
                                 String address, String phone,
                                 String dateRented, String expectedReturn,
                                 double depositPaid) {
+        String rental = String.join("\t",
+                cleanRecordField(licensePlate),
+                cleanRecordField(customerName),
+                cleanRecordField(address),
+                cleanRecordField(phone),
+                dateRented,
+                expectedReturn,
+                String.valueOf(depositPaid),
+                "Active") + System.lineSeparator();
 
-        try {
-
-            FileWriter instream = new FileWriter("RentalRecords.txt", true);
-
-            String status = "Active"; 
-
-            String rental = licensePlate + "\t" +
-                            customerName + "\t\t" +
-                            address + "\t\t" +
-                            phone + "\t\t" +
-                            dateRented + "\t\t" +
-                            expectedReturn + "\t\t" +
-                            depositPaid + "\t\t" +
-                            status + "\n";
-
-            instream.write(rental);
-            instream.close();
-
-            System.out.println("Rental record saved to file");
-
+        try (FileWriter writer = new FileWriter("RentalRecords.txt", true)) {
+            writer.write(rental);
+            return true;
         } catch (IOException e) {
-            System.out.println("Could not save rental record");
+            System.out.println("Could not save rental record: " + e.getMessage());
+            return false;
         }
     }
 
- public void getRentalInformation(Scanner scan) {
-      LocalDate dateRented = LocalDate.now();
-      LocalDate returnDate = null;
-      double depositPaid = (double)0.0F;
+    private String cleanRecordField(String value) {
+        return value.trim().replaceAll("[\\t\\r\\n]+", " ");
+    }
 
-      while(true) {
-         System.out.println();
-         System.out.println("Enter the plate number: ");
-         String plate = scan.nextLine().trim();
-         if (plate.isEmpty()) {
-            System.out.println("Plate number cannot be empty.");
-         } else {
-            if (this.validatePlateAvailable(plate)) {
-               while(true) {
-                  System.out.print("Enter your full name: ");
-                  String name = scan.nextLine().trim();
-                  if (name.matches("[a-zA-Z ]+")) {
-                     if (!this.canRentMoreVehicles(name)) {
-                        System.out.println("Rental limit reached. Cannot proceed.");
-                        return;
-                     }
+    private String promptLine(Scanner scan, String prompt) {
+        System.out.print(prompt);
+        try {
+            return scan.nextLine().trim();
+        } catch (NoSuchElementException e) {
+            return null;
+        }
+    }
 
-                     while(true) {
-                        System.out.print("Enter your address: ");
-                        String address = scan.nextLine().trim();
-                        if (!address.isEmpty()) {
-                           while(true) {
-                              System.out.print("Enter your phone number: ");
-                              String phoneNumber = scan.nextLine().trim();
-                              if (phoneNumber.matches("\\d{7,12}")) {
-                                 System.out.println("Date Rented: " + String.valueOf(dateRented));
+    public void getRentalInformation(Scanner scan) {
+        LocalDate dateRented = LocalDate.now();
+        String plate = promptLine(scan, "\nEnter the plate number: ");
+        if (plate == null) return;
+        if (plate.isEmpty() || !validatePlateAvailable(plate)) {
+            System.out.println("Please enter a valid and available plate number.");
+            return;
+        }
 
-                                 while(true) {
-                                    try {
-                                       System.out.print("Enter return date (YYYY-MM-DD): ");
-                                       returnDate = LocalDate.parse(scan.nextLine());
-                                       if (returnDate.isAfter(dateRented)) {
-                                          break;
-                                       }
+        String name;
+        while (true) {
+            name = promptLine(scan, "Enter your full name: ");
+            if (name == null) return;
+            if (name.matches("(?=.*[a-zA-Z])[a-zA-Z ]+")) break;
+            System.out.println("Name must contain letters and spaces.");
+        }
+        if (!canRentMoreVehicles(name)) {
+            System.out.println("Rental limit reached. Cannot proceed.");
+            return;
+        }
 
-                                       System.out.println("Return date must be after today.");
-                                    } catch (DateTimeParseException var12) {
-                                       System.out.println("Invalid date format. Use YYYY-MM-DD.");
-                                    }
-                                 }
+        String address;
+        do {
+            address = promptLine(scan, "Enter your address: ");
+            if (address == null) return;
+            if (address.isEmpty()) System.out.println("Address cannot be empty.");
+        } while (address.isEmpty());
 
-                                 while(true) {
-                                    try {
-                                       System.out.print("Deposit amount: ");
-                                       depositPaid = scan.nextDouble();
-                                       if (!(depositPaid <= (double)0.0F)) {
-                                          scan.nextLine();
-                                          break;
-                                       }
-
-                                       System.out.println("Deposit must be greater than 0.");
-                                    } catch (Exception var11) {
-                                       System.out.println("Deposit must be a number.");
-                                       scan.next();
-                                    }
-                                 }
-
-                                 System.out.println("\nRental Information Captured Successfully.");
-                                 this.saveRentalRecord(plate, name, address, phoneNumber, dateRented.toString(), returnDate.toString(), depositPaid);
-                                 this.updateVehicleStatus(plate, "Rented");
-                                 System.out.println("\nVehicle successfully rented.");
-                                 return;
-                              }
-
-                              System.out.println("Phone number must contain 7–12 digits.");
-                           }
-                        }
-
-                        System.out.println("Address cannot be empty.");
-                     }
-                  }
-
-                  System.out.println("Name must contain only letters.");
-               }
+        String phoneNumber;
+        do {
+            phoneNumber = promptLine(scan, "Enter your phone number: ");
+            if (phoneNumber == null) return;
+            if (!phoneNumber.matches("\\d{7,12}")) {
+                System.out.println("Phone number must contain 7–12 digits.");
             }
+        } while (!phoneNumber.matches("\\d{7,12}"));
 
-            System.out.println("Please enter a valid and available plate number.\n");
-         }
-      }
-   }
+        LocalDate returnDate;
+        while (true) {
+            String dateInput = promptLine(scan, "Enter return date (YYYY-MM-DD): ");
+            if (dateInput == null) return;
+            try {
+                returnDate = LocalDate.parse(dateInput);
+                if (returnDate.isAfter(dateRented)) break;
+                System.out.println("Return date must be after today.");
+            } catch (DateTimeParseException e) {
+                System.out.println("Invalid date format. Use YYYY-MM-DD.");
+            }
+        }
+
+        double depositPaid;
+        while (true) {
+            String depositInput = promptLine(scan, "Deposit amount: ");
+            if (depositInput == null) return;
+            try {
+                depositPaid = Double.parseDouble(depositInput);
+                if (Double.isFinite(depositPaid) && depositPaid > 0) break;
+                System.out.println("Deposit must be a finite amount greater than 0.");
+            } catch (NumberFormatException e) {
+                System.out.println("Deposit must be a number.");
+            }
+        }
+
+        if (!updateVehicleStatus(plate, "Rented")) {
+            System.out.println("Rental was not saved because the vehicle status could not be updated.");
+            return;
+        }
+        if (!saveRentalRecord(plate, name, address, phoneNumber,
+                dateRented.toString(), returnDate.toString(), depositPaid)) {
+            updateVehicleStatus(plate, "Available");
+            System.out.println("Rental was not completed.");
+            return;
+        }
+
+        System.out.println("\nRental information captured successfully.");
+        System.out.println("Vehicle successfully rented.");
+    }
 
    private String[] parseRentalRecord(String line) {
       String[] fields = line.trim().split("\\t+");
       if (fields.length < 8) {
+         System.out.println("Skipping incomplete rental record: " + line);
          return null;
       }
 
       int phoneIndex = fields.length - 5;
       if (phoneIndex < 3) {
+         System.out.println("Skipping malformed rental record: " + line);
          return null;
       }
 
@@ -429,29 +435,41 @@ public class Rental extends Vehicle {
          address = addressBuilder.toString();
       }
 
-      return new String[] {
+      String[] record = new String[] {
          fields[0], name, address, fields[phoneIndex],
          fields[phoneIndex + 1], fields[phoneIndex + 2],
          fields[phoneIndex + 3], fields[phoneIndex + 4]
       };
+      try {
+         LocalDate.parse(record[4]);
+         LocalDate.parse(record[5]);
+         double deposit = Double.parseDouble(record[6]);
+         if (record[0].isEmpty() || !record[3].matches("\\d{7,12}")
+               || !Double.isFinite(deposit) || deposit < 0
+               || !(record[7].equalsIgnoreCase("Active")
+                     || record[7].equalsIgnoreCase("Returned"))) {
+            System.out.println("Skipping malformed rental record: " + line);
+            return null;
+         }
+      } catch (DateTimeParseException | NumberFormatException e) {
+         System.out.println("Skipping malformed rental record: " + line);
+         return null;
+      }
+      return record;
    }
 
     public boolean canRentMoreVehicles(String customerName) {
       int rentalCount = 0;
+      String normalizedName = customerName.trim().replaceAll("\\s+", " ");
 
-      try {
-         Scanner reader = new Scanner(new File("RentalRecords.txt"));
-         try {
-            while (reader.hasNextLine()) {
-               String[] record = parseRentalRecord(reader.nextLine());
-               if (record != null
-                     && record[1].equalsIgnoreCase(customerName.trim())
-                     && record[7].equalsIgnoreCase("Active")) {
-                  rentalCount++;
-               }
+      try (Scanner reader = new Scanner(new File("RentalRecords.txt"))) {
+         while (reader.hasNextLine()) {
+            String[] record = parseRentalRecord(reader.nextLine());
+            if (record != null
+                  && record[1].trim().replaceAll("\\s+", " ").equalsIgnoreCase(normalizedName)
+                  && record[7].equalsIgnoreCase("Active")) {
+               rentalCount++;
             }
-         } finally {
-            reader.close();
          }
       } catch (FileNotFoundException e) {
          System.out.println("RentalRecords.txt not found.");
@@ -468,6 +486,10 @@ public class Rental extends Vehicle {
    }
 
    public boolean validatePlateAvailable(String plateNumber) {
+      if (plateNumber == null || plateNumber.trim().isEmpty()) {
+         System.out.println("Plate number cannot be empty.");
+         return false;
+      }
       try (Scanner reader = new Scanner(new File("Vehicle.txt"))) {
          while (reader.hasNextLine()) {
             String line = reader.nextLine().trim();
@@ -493,6 +515,10 @@ public class Rental extends Vehicle {
    }
 
    public void viewMyRentals(String customerName, Scanner scan) {
+      if (customerName == null || customerName.trim().isEmpty()) {
+         System.out.println("Enter your name to view rentals.");
+         return;
+      }
       boolean found = false;
       int totalRentals = 0;
       int activeRentals = 0;
@@ -504,7 +530,8 @@ public class Rental extends Vehicle {
 
          while (reader.hasNextLine()) {
             String[] record = parseRentalRecord(reader.nextLine());
-            if (record != null && record[1].toLowerCase().contains(customerName.trim().toLowerCase())) {
+            if (record != null && record[1].toLowerCase(Locale.ROOT)
+                  .contains(customerName.trim().toLowerCase(Locale.ROOT))) {
                System.out.println(record[0] + "\t" + record[1] + "\t" + record[2] + "\t"
                      + record[3] + "\t" + record[4] + "\t" + record[5] + "\t"
                      + record[6] + "\t" + record[7]);
@@ -536,8 +563,8 @@ public class Rental extends Vehicle {
       LocalDate returnedDate = LocalDate.now();
 
       while(true) {
-         System.out.print("Enter your license plate number (or type 'exit' to cancel): ");
-         String license = input.nextLine().trim();
+         String license = promptLine(input, "Enter your license plate number (or type 'exit' to cancel): ");
+         if (license == null) return;
          if (license.equalsIgnoreCase("exit")) {
             System.out.println("Return process cancelled.");
             return;
@@ -545,13 +572,38 @@ public class Rental extends Vehicle {
 
          if (this.validatePlateInRentals(license)) {
             System.out.println("Actual Return Date: " + String.valueOf(returnedDate));
-            System.out.print("Enter current mileage: ");
-            int currentMileage = input.nextInt();
-            input.nextLine();
-            this.generateReceipt(license, LocalDate.now());
-            this.updateRentalRecord(license, "Returned");
-            this.updateVehicleStatus2(license, "Available");
-            this.updateVehicleMileage(license, currentMileage);
+            int previousMileage = getVehicleMileage(license);
+            if (previousMileage < 0) return;
+
+            int currentMileage;
+            while (true) {
+               String mileageInput = promptLine(input, "Enter current mileage: ");
+               if (mileageInput == null) return;
+               try {
+                  currentMileage = Integer.parseInt(mileageInput);
+                  if (currentMileage >= previousMileage) break;
+                  System.out.println("Current mileage cannot be less than the recorded mileage ("
+                        + previousMileage + ").");
+               } catch (NumberFormatException e) {
+                  System.out.println("Mileage must be a non-negative whole number.");
+               }
+            }
+
+            if (!generateReceipt(license, returnedDate)) {
+               System.out.println("Vehicle return was not completed because a receipt could not be generated.");
+               return;
+            }
+            if (!updateRentalRecord(license, "Returned")) {
+               System.out.println("Vehicle return was not completed.");
+               return;
+            }
+            if (!updateVehicleStatus2(license, "Available")
+                  || !updateVehicleMileage(license, currentMileage)) {
+               updateVehicleStatus2(license, "Rented");
+               updateRentalRecordStatus(license, "Returned", "Active");
+               System.out.println("Vehicle return was not completed; the rental remains active.");
+               return;
+            }
             System.out.println("Vehicle returned successfully!");
             return;
          }
@@ -560,7 +612,28 @@ public class Rental extends Vehicle {
       }
    }
 
+   private int getVehicleMileage(String licenseNumber) {
+      try (Scanner reader = new Scanner(new File("Vehicle.txt"))) {
+         while (reader.hasNextLine()) {
+            Rental vehicle = parseVehicleLine(reader.nextLine());
+            if (vehicle != null && vehicle.licenseNum.equalsIgnoreCase(licenseNumber)) {
+               return vehicle.mileage;
+            }
+         }
+      } catch (FileNotFoundException e) {
+         System.out.println("Vehicle.txt not found.");
+         return -1;
+      }
+
+      System.out.println("Vehicle not found.");
+      return -1;
+   }
+
    public boolean validatePlateInRentals(String plateNumber) {
+      if (plateNumber == null || plateNumber.trim().isEmpty()) {
+         System.out.println("Plate number cannot be empty.");
+         return false;
+      }
       try (Scanner reader = new Scanner(new File("RentalRecords.txt"))) {
          while (reader.hasNextLine()) {
             String[] record = parseRentalRecord(reader.nextLine());
@@ -579,7 +652,12 @@ public class Rental extends Vehicle {
       return false;
    }
 
-   public void updateRentalRecord(String licenseNumber, String newStatus) {
+   public boolean updateRentalRecord(String licenseNumber, String newStatus) {
+      return updateRentalRecordStatus(licenseNumber, "Active", newStatus);
+   }
+
+   private boolean updateRentalRecordStatus(String licenseNumber, String expectedStatus,
+         String newStatus) {
       File inputFile = new File("RentalRecords.txt");
       File tempFile = new File("TempRentals.txt");
       boolean updated = false;
@@ -590,33 +668,45 @@ public class Rental extends Vehicle {
             String line = reader.nextLine().trim();
             if (!line.isEmpty()) {
                String[] parts = line.split("\\t+");
-               if (parts[0].equalsIgnoreCase(licenseNumber.trim())) {
+               String[] record = parseRentalRecord(line);
+               if (!updated && record != null
+                     && record[0].equalsIgnoreCase(licenseNumber.trim())
+                     && record[7].equalsIgnoreCase(expectedStatus)) {
                   parts[parts.length - 1] = newStatus;
                   updated = true;
                }
                writer.println(String.join("\t", parts));
             }
          }
-      } catch (FileNotFoundException e) {
+         writer.flush();
+         if (writer.checkError()) {
+            throw new IOException("Could not write rental record changes.");
+         }
+      } catch (IOException e) {
          System.out.println("Error updating rental records.");
          e.printStackTrace();
-         return;
+         tempFile.delete();
+         return false;
       }
 
       if (updated) {
          try {
             Files.move(tempFile.toPath(), inputFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            return true;
          } catch (IOException e) {
             System.out.println("Could not replace rental records file.");
             e.printStackTrace();
+            tempFile.delete();
+            return false;
          }
       } else {
          tempFile.delete();
-         System.out.println("License number not found in rental records.");
+         System.out.println("Active rental not found for this license number.");
+         return false;
       }
    }
 
-   public void updateVehicleStatus2(String licenseNumber, String newStatus) {
+   public boolean updateVehicleStatus2(String licenseNumber, String newStatus) {
       File inputFile = new File("Vehicle.txt");
       File tempFile = new File("TempVehicle.txt");
       boolean updated = false;
@@ -634,26 +724,46 @@ public class Rental extends Vehicle {
                writer.println(String.join("\t", fields));
             }
          }
-      } catch (FileNotFoundException e) {
+         writer.flush();
+         if (writer.checkError()) {
+            throw new IOException("Could not write vehicle status changes.");
+         }
+      } catch (IOException e) {
          System.out.println("Error updating vehicle status.");
          e.printStackTrace();
-         return;
+         tempFile.delete();
+         return false;
       }
 
       if (updated) {
          try {
             Files.move(tempFile.toPath(), inputFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            return true;
          } catch (IOException e) {
             System.out.println("Could not replace vehicle file.");
             e.printStackTrace();
+            tempFile.delete();
+            return false;
          }
       } else {
          tempFile.delete();
          System.out.println("Vehicle not found.");
+         return false;
       }
    }
 
-   public void updateVehicleMileage(String licenseNumber, int newMileage) {
+   public boolean updateVehicleMileage(String licenseNumber, int newMileage) {
+      if (newMileage < 0) {
+         System.out.println("Mileage must be non-negative.");
+         return false;
+      }
+      int previousMileage = getVehicleMileage(licenseNumber);
+      if (previousMileage < 0) return false;
+      if (newMileage < previousMileage) {
+         System.out.println("Mileage cannot decrease.");
+         return false;
+      }
+
       File inputFile = new File("Vehicle.txt");
       File tempFile = new File("TempVehicle.txt");
       boolean updated = false;
@@ -666,8 +776,7 @@ public class Rental extends Vehicle {
                String[] fields = line.split("\\s+");
                if (fields[0].equalsIgnoreCase(licenseNumber.trim())) {
                   if (fields.length <= 9) {
-                     System.out.println("Vehicle record is missing its mileage field.");
-                     return;
+                     throw new IOException("Vehicle record is missing its mileage field.");
                   }
                   fields[9] = String.valueOf(newMileage);
                   updated = true;
@@ -675,68 +784,81 @@ public class Rental extends Vehicle {
                writer.println(String.join("\t", fields));
             }
          }
-      } catch (FileNotFoundException e) {
-         System.out.println("Error updating vehicle mileage.");
+         writer.flush();
+         if (writer.checkError()) {
+            throw new IOException("Could not write vehicle mileage changes.");
+         }
+      } catch (IOException e) {
+         System.out.println("Error updating vehicle mileage: " + e.getMessage());
          e.printStackTrace();
-         return;
+         tempFile.delete();
+         return false;
       }
 
       if (updated) {
          try {
             Files.move(tempFile.toPath(), inputFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            return true;
          } catch (IOException e) {
             System.out.println("Could not replace vehicle file.");
             e.printStackTrace();
+            tempFile.delete();
+            return false;
          }
       } else {
          tempFile.delete();
          System.out.println("Vehicle not found.");
+         return false;
       }
    }
 
-   public void generateReceipt(String license, LocalDate returnedDate) {
+   public boolean generateReceipt(String license, LocalDate returnedDate) {
       try (Scanner reader = new Scanner(new File("RentalRecords.txt"))) {
          while (reader.hasNextLine()) {
             String[] record = parseRentalRecord(reader.nextLine());
-            if (record != null && record[0].equalsIgnoreCase(license)) {
+            if (record != null && record[0].equalsIgnoreCase(license)
+                  && record[7].equalsIgnoreCase("Active")) {
                LocalDate borrowedDate = LocalDate.parse(record[4]);
                LocalDate expectedReturn = LocalDate.parse(record[5]);
                LocalDate actualReturn = returnedDate == null ? LocalDate.now() : returnedDate;
 
                long rentalDays = Math.max(1L, ChronoUnit.DAYS.between(borrowedDate, expectedReturn));
                int ratePerDay = getRateFromVehicle(license);
+               double depositPaid = Double.parseDouble(record[6]);
+               if (ratePerDay <= 0 || !Double.isFinite(depositPaid) || depositPaid < 0) {
+                  System.out.println("Rental or vehicle record contains an invalid amount.");
+                  return false;
+               }
                double rentalCost = rentalDays * ratePerDay;
                long daysLate = ChronoUnit.DAYS.between(expectedReturn, actualReturn);
                double lateFee = daysLate > 0 ? daysLate * 2500.0 : 0.0;
                printReceipt(license, borrowedDate, expectedReturn, actualReturn, rentalDays,
-                     ratePerDay, rentalCost, daysLate, lateFee, rentalCost + lateFee);
-               return;
+                     ratePerDay, depositPaid, daysLate, lateFee, rentalCost + lateFee);
+               return true;
             }
          }
          System.out.println("Rental record not found for receipt.");
       } catch (FileNotFoundException e) {
          System.out.println("RentalRecords.txt not found.");
-      } catch (DateTimeParseException e) {
-         System.out.println("Rental record contains an invalid date.");
+         return false;
+      } catch (DateTimeParseException | NumberFormatException e) {
+         System.out.println("Rental record contains an invalid date or deposit amount.");
+         return false;
       }
+      return false;
    }
 
    public void printReceipt(String license, LocalDate borrowedDate, LocalDate expectedReturn, LocalDate returnedDate, long rentalDays, int ratePerDay, double deposit, long daysLate, double lateFee, double finalCost) {
       System.out.println("\n=========== RECEIPT ===========");
       System.out.println("License Plate: " + license);
-      PrintStream var10000 = System.out;
-      String var10001 = String.valueOf(borrowedDate);
-      var10000.println("Date Borrowed: " + var10001);
-      var10000 = System.out;
-      var10001 = String.valueOf(expectedReturn);
-      var10000.println("Expected Return: " + var10001);
-      var10000 = System.out;
-      var10001 = String.valueOf(returnedDate);
-      var10000.println("Actual Return: " + var10001);
+      System.out.println("Date Borrowed: " + borrowedDate);
+      System.out.println("Expected Return: " + expectedReturn);
+      System.out.println("Actual Return: " + returnedDate);
       System.out.println("--------------------------------");
       System.out.println("Rental Days: " + rentalDays);
       System.out.println("Rate per Day: $" + ratePerDay);
-      System.out.println("Deposit: $" + deposit);
+      System.out.println("Rental Cost: $" + rentalDays * ratePerDay);
+      System.out.println("Deposit Paid: $" + deposit);
       System.out.println("Late Days: " + (daysLate > 0L ? daysLate : 0L));
       System.out.println("Late Fee: $" + lateFee);
       System.out.println("--------------------------------");
@@ -747,19 +869,13 @@ public class Rental extends Vehicle {
    public int getRateFromVehicle(String licenseNumber) {
       try (Scanner reader = new Scanner(new File("Vehicle.txt"))) {
          while (reader.hasNextLine()) {
-            String line = reader.nextLine().trim();
-            if (!line.isEmpty()) {
-               String[] fields = line.split("\\s+");
-               if (fields.length > 11 && fields[0].equalsIgnoreCase(licenseNumber.trim())) {
-                  return Integer.parseInt(fields[11]);
-               }
+            Rental vehicle = parseVehicleLine(reader.nextLine());
+            if (vehicle != null && vehicle.licenseNum.equalsIgnoreCase(licenseNumber.trim())) {
+               return vehicle.ratesPerday;
             }
          }
       } catch (FileNotFoundException e) {
          System.out.println("Vehicle.txt not found.");
-      } catch (NumberFormatException e) {
-         System.out.println("Error reading vehicle file for rate.");
-         e.printStackTrace();
       }
 
       System.out.println("Vehicle not found when fetching rate.");

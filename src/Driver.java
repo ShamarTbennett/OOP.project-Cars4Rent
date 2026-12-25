@@ -1,4 +1,5 @@
 import java.util.Scanner;
+import java.util.NoSuchElementException;
 
 public class Driver {
 
@@ -15,8 +16,10 @@ public class Driver {
             System.out.println("4. Return Vehicle"); 
             System.out.println("5. Exit");
             System.out.print("Select an option: ");
+            String menuInput = readLine(scanner);
+            if (menuInput == null) break;
             try {
-                choice = Integer.parseInt(scanner.nextLine().trim());
+                choice = Integer.parseInt(menuInput.trim());
             } catch (NumberFormatException e) {
                 System.out.println("Invalid choice. Try again.");
                 continue;
@@ -29,13 +32,15 @@ public class Driver {
                 case 2:
                     System.out.println();
                     System.out.println("Enter your name: ");
-                    String name = scanner.nextLine();
+                    String name = readLine(scanner);
+                    if (name == null) break;
                     r.viewMyRentals(name, scanner);
                     break;
                 case 3:
                     System.out.println();
                     System.out.println("Enter car detail: ");
-                    String detail = scanner.nextLine();
+                    String detail = readLine(scanner);
+                    if (detail == null) break;
                     r.searchAvailableVehicles(detail, scanner);
                     break;
 
@@ -56,6 +61,14 @@ public class Driver {
         scanner.close();
     }
 
+    private static String readLine(Scanner scanner) {
+        try {
+            return scanner.nextLine();
+        } catch (NoSuchElementException e) {
+            return null;
+        }
+    }
+
     public static void showViewMenu(Scanner scanner) {
         Vehicle v = new Vehicle();
         int viewChoice;
@@ -69,8 +82,10 @@ public class Driver {
             System.out.println("5. Rent a Vehicle");
             System.out.println("6. Return to Main Menu");
             System.out.print("Select an option: ");
+            String menuInput = readLine(scanner);
+            if (menuInput == null) return;
             try {
-                viewChoice = Integer.parseInt(scanner.nextLine().trim());
+                viewChoice = Integer.parseInt(menuInput.trim());
             } catch (NumberFormatException e) {
                 viewChoice = -1;
             }
