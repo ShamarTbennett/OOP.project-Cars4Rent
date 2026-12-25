@@ -1,64 +1,75 @@
-import java.util.Scanner;
 import java.util.NoSuchElementException;
+import java.util.Scanner;
 
 public class Driver {
 
     public static void main(String[] args) {
-        Scanner scanner = new Scanner(System.in);
-        Rental r = new Rental();
-        int choice = 0;
 
-        do {
-            System.out.println("\n=== MAIN MENU ===");
-            System.out.println("1. View Vehicles");
-            System.out.println("2. My Rentals ");
-            System.out.println("3. Search for Vehicle: ");
-            System.out.println("4. Return Vehicle"); 
-            System.out.println("5. Exit");
-            System.out.print("Select an option: ");
-            String menuInput = readLine(scanner);
-            if (menuInput == null) break;
-            try {
-                choice = Integer.parseInt(menuInput.trim());
-            } catch (NumberFormatException e) {
-                System.out.println("Invalid choice. Try again.");
-                continue;
-            }
+        try {
 
-            switch (choice) {
-                case 1:
-                    showViewMenu(scanner);
-                    break;
-                case 2:
-                    System.out.println();
-                    System.out.println("Enter your name: ");
-                    String name = readLine(scanner);
-                    if (name == null) break;
-                    r.viewMyRentals(name, scanner);
-                    break;
-                case 3:
-                    System.out.println();
-                    System.out.println("Enter car detail: ");
-                    String detail = readLine(scanner);
-                    if (detail == null) break;
-                    r.searchAvailableVehicles(detail, scanner);
-                    break;
+            Scanner scanner = new Scanner(System.in);
+            Rental r = new Rental();
+            int choice = 0;
 
-                case 4:
-                    r.returnVehicle(scanner);
+            do {
+                System.out.println("\n=== MAIN MENU ===");
+                System.out.println("1. View Vehicles");
+                System.out.println("2. My Rentals ");
+                System.out.println("3. Search for Vehicle: ");
+                System.out.println("4. Return Vehicle");
+                System.out.println("5. Exit");
+                System.out.print("Select an option: ");
+                String menuInput = readLine(scanner);
+                if (menuInput == null)
                     break;
-
-                case 5:
-                    System.out.println("Exiting program...");
-                    break;
-
-                default:
+                try {
+                    choice = Integer.parseInt(menuInput.trim());
+                } catch (NumberFormatException e) {
                     System.out.println("Invalid choice. Try again.");
-            }
+                    continue;
+                }
 
-        } while (choice != 5);
+                switch (choice) {
+                    case 1:
+                        showViewMenu(scanner);
+                        break;
+                    case 2:
+                        System.out.println();
+                        System.out.println("Enter your name: ");
+                        String name = readLine(scanner);
+                        if (name == null)
+                            break;
+                        r.viewMyRentals(name, scanner);
+                        break;
+                    case 3:
+                        System.out.println();
+                        System.out.println("Enter car detail: ");
+                        String detail = readLine(scanner);
+                        if (detail == null)
+                            break;
+                        r.searchAvailableVehicles(detail, scanner);
+                        break;
 
-        scanner.close();
+                    case 4:
+                        r.returnVehicle(scanner);
+                        break;
+
+                    case 5:
+                        System.out.println("Exiting program...");
+                        break;
+
+                    default:
+                        System.out.println("Invalid choice. Try again.");
+                }
+
+            } while (choice != 5);
+
+            scanner.close();
+
+        } catch (Exception e) {
+            System.out.println("Error loading vehicle data: " + e.getMessage());
+            return;
+        }
     }
 
     private static String readLine(Scanner scanner) {
@@ -83,7 +94,8 @@ public class Driver {
             System.out.println("6. Return to Main Menu");
             System.out.print("Select an option: ");
             String menuInput = readLine(scanner);
-            if (menuInput == null) return;
+            if (menuInput == null)
+                return;
             try {
                 viewChoice = Integer.parseInt(menuInput.trim());
             } catch (NumberFormatException e) {
@@ -108,7 +120,7 @@ public class Driver {
                     break;
                 case 4:
                     System.out.println("\nDisplaying All Vehicles...");
-                    v =new Rental();
+                    v = new Rental();
                     v.viewvehicles();
                     break;
                 case 5:
