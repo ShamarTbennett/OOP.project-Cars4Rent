@@ -1,143 +1,199 @@
-# Cars4Rent - Vehicle Rental Management System
+# Cars4Rent
 
-A Java-based object-oriented vehicle rental management system that allows users to view, search, and manage vehicle rentals across different vehicle types.
+Cars4Rent is a Java console application for managing vehicle rentals. It uses object-oriented programming with inheritance and polymorphism to handle cars, trucks, and bikes, and it stores inventory and rental activity in text files.
 
-## Project Overview
+## Current Functionality
 
-Cars4Rent is a rental management application built with inheritance and polymorphism principles. It supports three main vehicle types: **Cars**, **Trucks**, and **Bikes**, each with their own specialized properties and display methods.
+- View available cars, trucks, bikes, or all available vehicles
+- Search available vehicles by license plate, brand, model, year, or interior type
+- Rent a vehicle with input validation and automatic file updates
+- View a customer's rental history with active and returned counts
+- Return a vehicle, generate a receipt, update mileage, and mark the rental as returned
 
-## Architecture
+## Known Issues
 
-### Class Hierarchy
+- **My Rentals Feature**: The "My Rentals" feature may encounter crashes in certain scenarios. This is under investigation and pending fixes.
 
-```
-Vehicle (Base Class)
-├── Car
-├── Truck
-├── Bike
-└── Rental
-```
+## Main Menu
 
-### Core Classes
+When `Driver.java` runs, the application shows this menu:
 
-#### Vehicle.java
-The base class for all vehicles with common properties:
-- **Properties**: License Number, Type, Brand, Model, Year, Color, Engine Size, Fuel Type, Transmission, Mileage, Seat Capacity, Rental Status, Rate Per Day
-- **Methods**: 
-  - Display methods for different vehicle types
-  - Getters and Setters for all properties
-  - `toString()` for string representation
+1. View Vehicles
+2. My Rentals
+3. Search for Vehicle
+4. Return Vehicle
+5. Exit
 
-#### Car.java
-Extends Vehicle with car-specific features:
-- **Additional Property**: Interior Type (Silk, Leather, etc.)
-- **Key Methods**:
-  - `getCarFromUser()` - Collects car information from user input with validation
-  - `saveToFile()` - Persists car data to Vehicle.txt
-  - `DisplayAllAvailableCars()` - Displays all available cars from the database
-  - `Display()` - Custom display format for cars
+The `View Vehicles` submenu provides:
 
-#### Truck.java
-Extends Vehicle with truck-specific features:
-- **Additional Properties**: 
-  - Towing Capacity (kg)
-  - Interior Type
-- **Key Methods**:
-  - `saveToFile()` - Persists truck data to Vehicle.txt
-  - `DisplayAllAvailableTrucks()` - Displays all available trucks from the database
-  - `Display()` - Custom display format for trucks
+1. Cars
+2. Trucks
+3. Bikes
+4. All Vehicles
+5. Rent a Vehicle
+6. Return to Main Menu
 
-#### Bike.java
-Extends Vehicle with bike-specific features:
-- **Additional Property**: Number of Helmets
-- **Key Methods**:
-  - `saveToFile()` - Persists bike data to Vehicle.txt
-  - `DisplayAllAvailableBikes()` - Displays all available bikes from the database
-  - `Display()` - Custom display format for bikes
+## Rental Workflow
 
-#### Rental.java
-Extends Vehicle to handle rental operations:
-- **Properties**: Interior Type, Number of Helmets, Towing Capacity (supports all vehicle types)
-- **Key Methods**:
-  - `viewvehicles()` - Displays all vehicles in the system
-  - `searchAvailableVehicles(String)` - Searches for available vehicles by brand, model, license plate, year, or interior type
-  - `updateVehicleStatus(String licenseNumber, String newStatus)` - Updates rental status (Available/Rented)
-  - `Display()` - Unified display format for all vehicle types
+The rental flow is handled in `Rental.java` and currently includes:
 
-#### Driver.java
-Main entry point for the application:
-- Contains the `main()` method
-- Currently demonstrates basic rental operations (updating vehicle status)
-- Includes commented-out interactive menu system for future implementation
+- Plate validation against `Vehicle.txt`
+- Availability check before renting
+- Customer rental limit of 3 active rentals
+- Name validation using letters and spaces only
+- Phone validation for 7 to 12 digits
+- Return date validation using `YYYY-MM-DD`
+- Deposit validation for positive numeric input
+- Rental record creation in `RentalRecords.txt`
+- Vehicle status update from `Available` to `Rented`
 
-## Data Storage
+## Return Workflow
 
-Vehicle data is stored in Vehicle.txt with the following tab-separated format:
+The return feature is now implemented. When a vehicle is returned, the system:
 
-```
-License Plate | Type | Brand | Model | Year | Color | EngineSize | FuelType | Transmission | Mileage | Seats | RatePerDay | Type-Specific Field | Status
-```
-
-### Current Vehicle Database
-
-The system includes:
-- **5 Cars** (Honda Fit, Subaru Impreza, Toyota Probox, BMW M5, Mercedes AMG C63)
-- **5 Trucks** (Toyota Hilux, Ford Ranger Raptor, Nissan Navara, Volkswagen Amarok, Honda Ridgeline)
-- **5 Bikes** (Yamaha YZF-R1, Kawasaki Ninja 300, Ducati Monster 821, Suzuki SV650X, Honda Activa 5G)
-
-## Features
-
-✅ **Vehicle Management**
-- View all vehicles by type (Cars, Trucks, Bikes)
-- Display only available vehicles
-- View complete vehicle inventory
-
-✅ **Search Functionality**
-- Search available vehicles by brand, model, license plate, year, or interior type
-
-✅ **Rental Operations**
-- Update vehicle rental status
-- Track vehicle availability
-
-## Usage Example
-
-```java
-Rental r = new Rental();
-
-// View all vehicles
-r.viewvehicles();
-
-// Search for available vehicles
-r.searchAvailableVehicles("Toyota");
-
-// Update vehicle rental status
-r.updateVehicleStatus("6708CP", "Rented");
-```
-
-## Future Enhancements
-
-- Implement interactive menu system (currently commented in Driver.java)
-- Add customer/driver management
-- Implement rental history tracking
-- Add rental cost calculations
-- Enhance search with advanced filtering
-- Database integration to replace file-based storage
-
-## Technical Details
-
-- **Language**: Java
-- **Storage**: File-based (Vehicle.txt)
-- **Design Patterns**: Inheritance, Polymorphism
-- **Compilation**: `bin/` folder (configured in .vscode/settings.json)
+- Confirms the plate exists in the rental records
+- Captures the current mileage
+- Generates a receipt using the rental dates and vehicle daily rate
+- Applies a late fee of `2500` per late day
+- Updates the rental record status to `Returned`
+- Updates the vehicle status to `Available`
+- Updates the stored vehicle mileage
 
 ## Project Structure
 
-```
+```text
 src/
-├── Vehicle.java      (Base class)
-├── Car.java          (Car-specific implementation)
-├── Truck.java        (Truck-specific implementation)
-├── Bike.java         (Bike-specific implementation)
-├── Rental.java       (Rental operations)
-└── Driver.java       (Main entry point)
+|-- Vehicle.java
+|-- Car.java
+|-- Truck.java
+|-- Bike.java
+|-- Rental.java
+`-- Driver.java
 ```
+
+### Class Summary
+
+#### `Vehicle`
+Base class for shared vehicle data:
+
+- License number
+- Type
+- Brand
+- Model
+- Year
+- Color
+- Engine size
+- Fuel type
+- Transmission type
+- Mileage
+- Seat capacity
+- Rental status
+- Rate per day
+
+#### `Car`
+Extends `Vehicle` and adds:
+
+- `interiortype`
+- Display logic for available cars
+- File save support for car records
+
+#### `Truck`
+Extends `Vehicle` and adds:
+
+- `towingcapacity`
+- `interiortype`
+- Display logic for available trucks
+- File save support for truck records
+
+#### `Bike`
+Extends `Vehicle` and adds:
+
+- `numberOfHelmets`
+- Display logic for available bikes
+- File save support for bike records
+
+#### `Rental`
+Extends `Vehicle` and handles rental operations:
+
+- View all available vehicles
+- Search available vehicles
+- Validate rentals and returns
+- Save rental records
+- Update vehicle status and mileage
+- View customer rental history
+- Generate return receipts
+
+#### `Driver`
+Application entry point. It manages the console menus and routes user actions to the rental and vehicle classes.
+
+## Data Files
+
+### `Vehicle.txt`
+
+Stores the vehicle inventory in a whitespace-delimited format. Each row contains common vehicle fields plus type-specific data:
+
+- Car: `license type brand model year color engine fuel transmission mileage seats rate interior status`
+- Truck: `license type brand model year color engine fuel transmission mileage seats rate towingCapacity interior status`
+- Bike: `license type brand model year color engine fuel transmission mileage seats rate helmets status`
+
+The current sample inventory contains 15 vehicles:
+
+- 5 cars
+- 5 trucks
+- 5 bikes
+
+### `RentalRecords.txt`
+
+Stores rental activity, including:
+
+- License plate
+- Customer name
+- Address
+- Phone number
+- Date rented
+- Expected return date
+- Deposit paid
+- Rental status
+
+Current statuses in the file include `Active` and `Returned`.
+
+## Build and Run
+
+### Prerequisites
+
+- JDK 8 or higher
+
+### Compile
+
+```powershell
+javac -d bin src\*.java
+```
+
+### Run
+
+```powershell
+java -cp bin Driver
+```
+
+## Notes
+
+- Data is stored in plain text files in the project root.
+- Search results only show vehicles whose status is `Available`.
+- The "All Vehicles" option currently displays all available vehicles from every category.
+- The project is console-based and does not use a database or GUI.
+
+## Technical Summary
+
+- Language: Java
+- Style: Object-oriented programming
+- Storage: `Vehicle.txt` and `RentalRecords.txt`
+- Output folder: `bin/`
+
+## Future Improvements
+
+- Normalize file formats more consistently
+- Add stronger validation for multi-word names and addresses
+- Improve search filters
+- Add customer accounts
+- Replace text files with a database
+- Add a GUI
