@@ -32,6 +32,7 @@ public class Rental extends Vehicle {
     }
 
     
+    @Override
     public void viewvehicles() {
 
         try (Scanner infileStream = new Scanner(new File("Vehicle.txt"))) {
@@ -235,6 +236,7 @@ public class Rental extends Vehicle {
         } catch (Exception e) {
             System.out.println("Error updating vehicle status.");
             e.printStackTrace();
+            
             return;
         }
 
@@ -245,6 +247,7 @@ public class Rental extends Vehicle {
     }
 
         
+    @SuppressWarnings("ConvertToTryWithResources")
     public void saveRentalRecord(String licensePlate, String customerName,
                                 String address, String phone,
                                 String dateRented, String expectedReturn,
