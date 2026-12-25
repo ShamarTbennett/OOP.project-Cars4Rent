@@ -1,32 +1,13 @@
-<<<<<<< HEAD
-=======
-import java.time.LocalDate;
->>>>>>> bf2c35fb70dedae0338c5c07c09b99a38bad5d07
 import java.util.Scanner;
+
 public class Driver {
-    
+
     public static void main(String[] args) {
-
-        //the view my rentals keep crashing fix
-
-<<<<<<< HEAD
-       // Rental r = new Rental();
-        //r.updateVehicleStatus("6708CP", "Rented");
-        //r.searchAvailableVehicles("Toyota");
-        //r.viewvehicles();
-
         Scanner scanner = new Scanner(System.in);
-=======
         Rental r = new Rental();
-        LocalDate date = LocalDate.now();
-        //r.generateReceipt("1416JG", date  );
-        
-      Scanner scanner = new Scanner(System.in);
->>>>>>> bf2c35fb70dedae0338c5c07c09b99a38bad5d07
-        int choice;
+        int choice = 0;
 
         do {
-            // Main Menu
             System.out.println("\n=== MAIN MENU ===");
             System.out.println("1. View Vehicles");
             System.out.println("2. My Rentals ");
@@ -34,9 +15,12 @@ public class Driver {
             System.out.println("4. Return Vehicle"); 
             System.out.println("5. Exit");
             System.out.print("Select an option: ");
-            //choice = scanner.nextInt();
-            //scanner.nextLine();
-            choice = Integer.parseInt(scanner.nextLine());
+            try {
+                choice = Integer.parseInt(scanner.nextLine().trim());
+            } catch (NumberFormatException e) {
+                System.out.println("Invalid choice. Try again.");
+                continue;
+            }
 
             switch (choice) {
                 case 1:
@@ -57,7 +41,6 @@ public class Driver {
 
                 case 4:
                     r.returnVehicle(scanner);
-                    System.out.println("Return vehicle feature coming soon...");
                     break;
 
                 case 5:
@@ -73,9 +56,7 @@ public class Driver {
         scanner.close();
     }
 
-    // Sub-menu with return option
     public static void showViewMenu(Scanner scanner) {
-        
         Vehicle v = new Vehicle();
         int viewChoice;
 
@@ -88,7 +69,11 @@ public class Driver {
             System.out.println("5. Rent a Vehicle");
             System.out.println("6. Return to Main Menu");
             System.out.print("Select an option: ");
-            viewChoice = scanner.nextInt();
+            try {
+                viewChoice = Integer.parseInt(scanner.nextLine().trim());
+            } catch (NumberFormatException e) {
+                viewChoice = -1;
+            }
 
             switch (viewChoice) {
                 case 1:
@@ -114,6 +99,7 @@ public class Driver {
                 case 5:
                     Rental r = new Rental();
                     r.getRentalInformation(scanner);
+                    break;
                 case 6:
                     System.out.println("\nReturning to Main Menu...");
                     break;
@@ -121,13 +107,6 @@ public class Driver {
                     System.out.println("\nInvalid selection.");
             }
 
-<<<<<<< HEAD
-        } while (viewChoice != 5);
-=======
         } while (viewChoice != 6);
->>>>>>> bf2c35fb70dedae0338c5c07c09b99a38bad5d07
     }
-
 }
-    
-
